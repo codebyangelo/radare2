@@ -930,6 +930,7 @@ R_API int r_bin_object_set_items(RBinFile *bf, RBinObject *bo) {
 
 	if (p->info) {
 		r_bin_info_free (bo->info);
+		bo->info = NULL;
 		bo->info = p->info (bf);
 	} else {
 		bo->info = NULL;
@@ -998,6 +999,7 @@ R_API int r_bin_object_set_items(RBinFile *bf, RBinObject *bo) {
 	}
 	if (p->info) {
 		r_bin_info_free (bo->info);
+		bo->info = NULL;
 		bo->info = p->info (bf);
 	} else {
 		bo->info = NULL;
