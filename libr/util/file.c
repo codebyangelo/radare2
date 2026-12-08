@@ -124,12 +124,12 @@ Example:
 R_API const char *r_file_basename(const char *path) {
 	R_RETURN_VAL_IF_FAIL (path, NULL);
 	const char *ptr = r_str_rchr (path, NULL, '/');
+	const char *bptr = r_str_rchr (path, NULL, '\\');
+	if (bptr && (!ptr || bptr > ptr)) {
+		ptr = bptr;
+	}
 	if (ptr) {
 		path = ptr + 1;
-	} else {
-		if ((ptr = r_str_rchr (path, NULL, '\\'))) {
-			path = ptr + 1;
-		}
 	}
 	return path;
 }
@@ -143,14 +143,13 @@ Example:
 R_API char *r_file_dirname(const char *path) {
 	R_RETURN_VAL_IF_FAIL (path, NULL);
 	char *newpath = strdup (path);
-	char *ptr = (char*)r_str_rchr (newpath, NULL, '/');
+	char *ptr = (char *)r_str_rchr (newpath, NULL, '/');
+	char *bptr = (char *)r_str_rchr (newpath, NULL, '\\');
+	if (bptr && (!ptr || bptr > ptr)) {
+		ptr = bptr;
+	}
 	if (ptr) {
 		*ptr = 0;
-	} else {
-		ptr = (char*)r_str_rchr (newpath, NULL, '\\');
-		if (ptr) {
-			*ptr = 0;
-		}
 	}
 	return newpath;
 }

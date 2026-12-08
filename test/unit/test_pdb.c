@@ -7,6 +7,7 @@
 #include "../../libr/bin/format/pdb/types.h"
 #include "../../libr/bin/format/pdb/tpi.h"
 #include "../../libr/bin/format/pdb/stream_file.h"
+#include "../../libr/bin/format/pdb/pdb_downloader.h"
 
 #define MODE 2
 
@@ -803,6 +804,65 @@ bool test_pdb_duplicate_thunks(void) {
 	mu_end;
 }
 
+static bool test_pdb_download_invalid_name(void) {
+	RCore *core = r_core_new ();
+	mu_assert_notnull (core, "core");
+	r_log_set_quiet (true);
+	RIODesc *desc = r_core_file_open (core, "bins/pdb/SimplePDB.exe", R_PERM_R, 0);
+	mu_assert_notnull (desc, "open SimplePDB.exe");
+	mu_assert_true (r_core_bin_load (core, "bins/pdb/SimplePDB.exe", UT64_MAX), "load SimplePDB.exe");
+	RBinInfo *info = r_bin_get_info (core->bin);
+	mu_assert_notnull (info, "bin info");
+	mu_assert_notnull (info->guid, "bin guid");
+
+	char *base = r_file_temp ("r2_pdb_traversal");
+	mu_assert_notnull (base, "temp base");
+	r_file_rm (base);
+	char *store = r_str_newf ("%s" R_SYS_DIR "store", base);
+	mu_assert_true (r_sys_mkdirp (store), "mkdirp store");
+	char *escaped_dir = r_str_newf ("%s" R_SYS_DIR "%s", base, info->guid);
+
+	SPDBOptions opts = {
+		.user_agent = "r2-test",
+		.symbol_server = "http://127.0.0.1:1",
+		.symbol_store_path = store,
+		.extract = 0,
+	};
+
+	const char *bad_names[] = {
+		"",
+		".",
+		"..",
+		"foo/",
+		"foo\\",
+		"foo/..",
+		"foo\\..",
+		"/..",
+		"\\..",
+		"/..\\..",
+		"C:evil.pdb",
+		"foo.pdb:stream",
+	};
+
+	char *orig_name = info->debug_file_name;
+	size_t i;
+	for (i = 0; i < R_ARRAY_SIZE (bad_names); i++) {
+		info->debug_file_name = (char *)bad_names[i];
+		int rc = r_bin_pdb_download (core, NULL, &opts);
+		mu_assert_eq (rc, 1, "reject invalid debug_file_name");
+		mu_assert_false (r_file_is_directory (escaped_dir), "no directory created outside symstore");
+	}
+	info->debug_file_name = orig_name;
+
+	r_log_set_quiet (false);
+	r_file_rm_rf (base);
+	free (escaped_dir);
+	free (store);
+	free (base);
+	r_core_free (core);
+	mu_end;
+}
+
 bool all_tests(void) {
 #if R_SYS_ENDIAN == 0
 	mu_run_test (test_pdb_tpi_cpp);
@@ -816,6 +876,7 @@ bool all_tests(void) {
 	mu_run_test (test_pdb_fieldlist_invalid_continuation);
 	mu_run_test (test_pdb_base_class_layout);
 	mu_run_test (test_pdb_duplicate_thunks);
+	mu_run_test (test_pdb_download_invalid_name);
 #endif
 	return tests_passed != tests_run;
 }

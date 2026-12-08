@@ -901,8 +901,41 @@ static bool test_round_precedence(void) {
 	mu_end;
 }
 
+static bool test_file_basename_dirname(void) {
+	mu_assert_streq (r_file_basename ("home/inisider/Downloads/user32.dll"), "user32.dll", "unix basename");
+	mu_assert_streq (r_file_basename ("C:\\Windows\\System32\\user32.dll"), "user32.dll", "windows basename");
+	mu_assert_streq (r_file_basename ("/..\\..\\..\\escaped.pdb"), "escaped.pdb", "mixed forward then backslash");
+	mu_assert_streq (r_file_basename ("C:\\foo\\bar/baz.pdb"), "baz.pdb", "mixed backslash then forward");
+	mu_assert_streq (r_file_basename ("a/b\\c/d\\e.pdb"), "e.pdb", "alternating separators");
+	mu_assert_streq (r_file_basename ("foo/"), "", "trailing forward slash");
+	mu_assert_streq (r_file_basename ("foo\\"), "", "trailing backslash");
+	mu_assert_streq (r_file_basename (".."), "..", "dotdot");
+	mu_assert_streq (r_file_basename ("."), ".", "dot");
+	mu_assert_streq (r_file_basename ("foo/.."), "..", "unix dotdot");
+	mu_assert_streq (r_file_basename ("foo\\.."), "..", "windows dotdot");
+
+	char *d = r_file_dirname ("/a/b/c");
+	mu_assert_streq (d, "/a/b", "unix dirname");
+	free (d);
+
+	d = r_file_dirname ("C:\\a\\b\\c");
+	mu_assert_streq (d, "C:\\a\\b", "windows dirname");
+	free (d);
+
+	d = r_file_dirname ("/a\\b\\c");
+	mu_assert_streq (d, "/a\\b", "mixed forward then backslash dirname");
+	free (d);
+
+	d = r_file_dirname ("C:\\a/b");
+	mu_assert_streq (d, "C:\\a", "mixed backslash then forward dirname");
+	free (d);
+
+	mu_end;
+}
+
 int all_tests(void) {
 	mu_run_test (test_round_precedence);
+	mu_run_test (test_file_basename_dirname);
 	mu_run_test (test_xml_dom);
 	mu_run_test (test_ignore_prefixes);
 	mu_run_test (test_remove_r2_prefixes);

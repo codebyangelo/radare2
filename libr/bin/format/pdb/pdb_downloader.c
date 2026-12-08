@@ -173,6 +173,13 @@ static bool is_valid_guid(const char *guid) {
 	return i >= 33; // len of GUID and age
 }
 
+static bool is_valid_pdb_name(const char *name) {
+	if (R_STR_ISEMPTY (name) || !strcmp (name, ".") || !strcmp (name, "..")) {
+		return false;
+	}
+	return !strchr (name, '/') && !strchr (name, '\\') && !strchr (name, ':');
+}
+
 int r_bin_pdb_download(RCore *core, PJ *pj, SPDBOptions *options) {
 	SPDBDownloaderOpt opt;
 	SPDBDownloader pdb_downloader;
@@ -194,6 +201,10 @@ int r_bin_pdb_download(RCore *core, PJ *pj, SPDBOptions *options) {
 	}
 
 	opt.dbg_file = (char *)r_file_basename (info->debug_file_name);
+	if (!is_valid_pdb_name (opt.dbg_file)) {
+		R_LOG_ERROR ("Invalid debug filename");
+		return 1;
+	}
 	opt.guid = info->guid;
 	opt.symbol_server = options->symbol_server;
 	opt.user_agent = options->user_agent;
